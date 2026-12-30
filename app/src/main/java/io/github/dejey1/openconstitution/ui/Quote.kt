@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -98,11 +99,22 @@ internal fun PassageBlock(
         }
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        val stacked = LocalDensity.current.fontScale >= 1.35f &&
+            LocalWindowInfo.current.containerDpSize.width < 400.dp
+        if (stacked) {
+            Text(
+                passage.heading,
+                Modifier.padding(start = margin, end = margin, top = 12.dp).semantics { heading() },
+                style = fonts.titleMedium, color = colors.primary,
+            )
+        }
         Row(
-            Modifier.fillMaxWidth().padding(start = margin, end = 10.dp, top = 6.dp, bottom = 6.dp),
+            Modifier.fillMaxWidth().padding(
+                start = margin, end = 10.dp, top = if (stacked) 0.dp else 6.dp, bottom = 6.dp,
+            ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            if (stacked) Spacer(Modifier.weight(1f)) else Text(
                 passage.heading, Modifier.weight(1f).semantics { heading() },
                 style = fonts.titleMedium, color = colors.primary,
             )
@@ -182,40 +194,72 @@ private fun QuoteDialog(
             modifier = Modifier.padding(16.dp).widthIn(max = 480.dp).fillMaxWidth(),
             color = colors.surface,
         ) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (cite) "With citation" else "Plain text",
-                        Modifier.weight(1f).semantics { heading() }, style = fonts.titleLarge,
-                    )
-                    IconButton(onClick = dismiss) { Glyph(Symbol.Close, "Close quote") }
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    passage.quote(range.start, range.end, cite), Modifier.testTag("quotePreview"),
-                    style = transcriptStyle, color = colors.onSurface,
-                )
-                HorizontalDivider(Modifier.padding(top = 18.dp), color = colors.outlineVariant)
-                Row(
-                    Modifier.fillMaxWidth().toggleable(cite, role = Role.Checkbox) { cite = it },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(cite, onCheckedChange = null, modifier = Modifier.padding(vertical = 16.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text("Include citation", style = fonts.bodyMedium)
-                }
-                Button({ send(cite, false) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Glyph(Symbol.Copy, size = 18.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Copy")
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton({ send(cite, true) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Glyph(Symbol.Share, size = 18.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Share")
+            BoxWithConstraints {
+                // Keep actions within reach for long passages. In a short landscape
+                // window, let the entire dialog scroll so controls can always be reached.
+                val short = maxHeight < 380.dp
+                val icons = maxWidth >= 340.dp && LocalDensity.current.fontScale < 1.5f
+                val container = if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier
+                Column(container.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                    QuoteContents(passage, range, cite, { cite = it }, short, icons, dismiss, send)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.QuoteContents(
+    passage: Passage,
+    range: TextRange,
+    cite: Boolean,
+    setCite: (Boolean) -> Unit,
+    short: Boolean,
+    icons: Boolean,
+    dismiss: () -> Unit,
+    send: (Boolean, Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (cite) "With citation" else "Plain text",
+            Modifier.weight(1f).semantics { heading() }, style = fonts.titleLarge,
+        )
+        IconButton(onClick = dismiss) { Glyph(Symbol.Close, "Close quote") }
+    }
+    Spacer(Modifier.height(10.dp))
+    Text(
+        passage.quote(range.start, range.end, cite),
+        Modifier.testTag("quotePreview").then(
+            if (short) Modifier else Modifier.weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+        ),
+        style = transcriptStyle, color = colors.onSurface,
+    )
+    HorizontalDivider(Modifier.padding(top = 12.dp), color = colors.outlineVariant)
+    Row(
+        Modifier.fillMaxWidth().toggleable(cite, role = Role.Checkbox, onValueChange = setCite),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(cite, onCheckedChange = null, modifier = Modifier.padding(vertical = 16.dp))
+        Spacer(Modifier.width(10.dp))
+        Text("Include citation", style = fonts.bodyMedium)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val action = Modifier.weight(1f).heightIn(min = 48.dp)
+        val padding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+        Button({ send(cite, false) }, action, contentPadding = padding) {
+            if (icons) {
+                Glyph(Symbol.Copy, size = 18.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text("Copy")
+        }
+        OutlinedButton({ send(cite, true) }, action, contentPadding = padding) {
+            if (icons) {
+                Glyph(Symbol.Share, size = 18.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text("Share")
         }
     }
 }

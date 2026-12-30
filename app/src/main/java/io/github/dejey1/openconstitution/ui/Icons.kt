@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 internal enum class Symbol {
-    Book, Search, Bookmark, Saved, Info, Appearance, Next, Back, Arrow, Close, Quote, Check, Share, Copy
+    Book, Search, Bookmark, Saved, Info, Appearance, Next, Back, Arrow, Close, Quote, Check, Share, Copy, More
 }
 
 /** Small, original line icons on a shared 24-unit grid. */
@@ -39,6 +39,9 @@ internal fun Glyph(
                 drawLine(color, Offset(x, y), Offset(x2, y2), stroke.width, StrokeCap.Round)
             fun path(block: Path.() -> Unit) = drawPath(Path().apply(block), color, style = stroke)
             when (symbol) {
+                Symbol.More -> for (y in listOf(5f, 12f, 19f)) {
+                    drawCircle(color, 1.9f, Offset(12f, y))
+                }
                 Symbol.Book -> path {
                     moveTo(12f, 6f)
                     quadraticTo(8f, 3f, 2f, 4.5f)

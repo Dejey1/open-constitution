@@ -4,15 +4,22 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -21,18 +28,45 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.dejey1.openconstitution.BuildConfig
 import io.github.dejey1.openconstitution.ReaderSettings
+import io.github.dejey1.openconstitution.library.Contents
+import io.github.dejey1.openconstitution.library.Entry
 import io.github.dejey1.openconstitution.library.Library
 import io.github.dejey1.openconstitution.library.Passage
+import kotlinx.coroutines.launch
 
 internal val margin = 24.dp
 
 @Composable
-internal fun Contents(library: Library, open: (Passage) -> Unit) {
+internal fun Collection(index: Contents, library: Library, open: (Entry) -> Unit) {
+    val home = index == library.home
+    val compact = home && (LocalWindowInfo.current.containerDpSize.height < 700.dp ||
+        LocalDensity.current.fontScale >= 1.4f)
+    val entries = library.entries(index)
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     LazyColumn(
         Modifier.fillMaxSize().testTag("contents"),
+        state = list,
         contentPadding = PaddingValues(bottom = 28.dp),
     ) {
-        item {
+        if (compact) item {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = margin, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        index.title, Modifier.semantics { heading() },
+                        color = colors.primary, style = fonts.titleLarge,
+                    )
+                    Text(index.summary, style = fonts.bodySmall, color = colors.onSurfaceVariant)
+                }
+                if (LocalDensity.current.fontScale < 1.4f) {
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.width(90.dp)) { Capitol() }
+                }
+            }
+        } else if (home) item {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = margin, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -40,33 +74,66 @@ internal fun Contents(library: Library, open: (Passage) -> Unit) {
                 Box(Modifier.widthIn(max = 410.dp)) { Capitol() }
                 Spacer(Modifier.height(18.dp))
                 Text(
-                    library.edition.title, Modifier.semantics { heading() },
+                    index.title, Modifier.semantics { heading() },
                     color = colors.primary, style = fonts.headlineLarge, textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    library.edition.summary,
+                    index.summary,
                     style = fonts.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
                 )
             }
+        } else item {
+            Column(Modifier.padding(horizontal = margin, vertical = 18.dp)) {
+                Text(
+                    index.introduction ?: index.summary, style = fonts.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+                if (entries.size > 12) {
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (start in entries.indices step 10) {
+                            TextButton(
+                                onClick = { scope.launch { list.scrollToItem(start + 1) } },
+                                modifier = Modifier.testTag("range-${start + 1}"),
+                            ) {
+                                Text(
+                                    "${start + 1}–${minOf(start + 10, entries.size)}",
+                                    Modifier.clearAndSetSemantics {
+                                        contentDescription = "Jump to ${entries[start].title}"
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
-        items(library.documents, key = { it.id }) { doc ->
+        items(entries, key = { it.id }) { entry ->
             Rule()
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                    open(library.inDocument(doc).first())
-                }.padding(horizontal = margin, vertical = 19.dp),
+                Modifier.fillMaxWidth().testTag("entry-${entry.id}").clickable(role = Role.Button) {
+                    open(entry)
+                }.padding(horizontal = margin, vertical = when {
+                    compact -> 7.dp
+                    home -> 19.dp
+                    else -> 15.dp
+                }),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(doc.title, style = fonts.titleLarge, color = colors.primary)
+                    Text(entry.title, style = fonts.titleLarge, color = colors.primary)
                     Spacer(Modifier.height(3.dp))
-                    Text(doc.summary, style = fonts.bodyMedium, color = colors.onSurfaceVariant)
+                    Text(
+                        entry.summary,
+                        style = if (compact) fonts.bodySmall else fonts.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
                 }
                 Glyph(Symbol.Next, color = colors.secondary, size = 20.dp)
             }
         }
-        item {
+        if (home) item {
             Rule()
             Text(
                 "Transcribed by the National Archives",
@@ -147,23 +214,24 @@ internal fun About(library: Library) {
             Text("Open Constitution", style = fonts.headlineMedium, color = colors.primary)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Offline reader · Demo ${BuildConfig.VERSION_NAME}",
+                "Offline reader · ${BuildConfig.VERSION_NAME}",
                 style = fonts.labelLarge, color = colors.secondary,
             )
         }
         item {
             Text(
-                "This demo includes ${library.edition.coverage}. " +
-                    "Read, Search and Saved cover only these passages.",
+                "Read ${library.edition.coverage}. The Bill of Rights shortcut opens the same " +
+                    "Amendments I–X listed in All amendments.",
                 style = fonts.bodyMedium,
             )
         }
         item {
             AboutSection("Text and changes",
-                "The National Archives transcriptions are bundled with the app. Dates, topic names, " +
-                    "paragraph labels and change links are editorial aids. Quotes contain only the " +
-                    "selected words and, if you choose, a citation. Underlining follows the Archives’ " +
-                    "links to changed wording.")
+                "The four National Archives transcriptions are bundled with the app. Ratification " +
+                    "dates, topics, change notices and footnote markers stay out of quotes. " +
+                    "Paragraph numbers and signature groups help locate passages. Underlining " +
+                    "identifies specific wording linked or bracketed by the Archives. The links " +
+                    "cover the changes identified in these transcriptions.")
         }
         items(library.sources) { source ->
             Column {

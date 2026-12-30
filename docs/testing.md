@@ -1,47 +1,53 @@
-# Demo verification
+# Collection verification
 
-Tested on 2026-12-30. See the [build commands](../README.md#build-and-test) and [source audit](sources.md). The review screenshots in the README are captures of the running app on the larger emulator.
+Tested Open Constitution 0.2.0 on 2026-12-30. See the [build commands](../README.md#build-and-test) and [transcript audit](sources.md). The screenshots in the README are captures of the running app on the larger emulator.
 
 ## Automated checks
 
 | Check | Observed result |
 | --- | --- |
-| Clean debug build | Passed with JDK 21.0.11, Android SDK 36, Build Tools 35.0.0 and the checked-in wrapper, including a clean `--offline` run with cached dependencies |
-| JVM tests | 11 passed. Checks include all 16 source fingerprints, order and IDs, anchors, invalid references, topic and literal separation, citation lookup, quotes and navigation history |
-| Android lint | `lintDebug` passed with no issues |
-| Android 15 AOSP, API 35 | 9 instrumentation tests passed at 1344 × 2992 px, 480 dpi, a Pixel 8 Pro-sized layout |
-| Android 6.0 AOSP, API 23 | The same 9 tests passed at 640 × 1136 px, 320 dpi, a small 320 × 568 dp layout |
-| Independent HTML audit | All 16 passages, three dates, two change spans and the XVIII repeal note matched |
-| Android package | Debug identity `io.github.dejey1.openconstitution`, version `0.1.0`, minimum API 23 and target API 36. The debug signature verified |
+| Clean debug build | Passed with the checked-in Gradle wrapper, JDK 21.0.11, SDK 36 and Build Tools 35.0.0 in offline mode with cached dependencies |
+| JVM tests | 20 passed, including order, IDs, source fingerprints, citation round trips, links, text selection, search and navigation |
+| Android lint | `lintDebug` reported no issues |
+| Android 16 AOSP, API 36 | 15 instrumentation tests passed at 1344 × 2992 px, 480 dpi, a Pixel 8 Pro-sized layout |
+| Android 6.0 AOSP, API 23 | The same 15 tests passed at 640 × 1136 px, 320 dpi, a 320 × 568 dp layout |
+| HTML audit | 201 passages, 27 ratification dates, both signer lists, 12 change relationships, three marker sequences and the Bill of Rights shortcut matched |
+| Package | Debug ID `io.github.dejey1.openconstitution`, version `0.2.0` (2), minimum API 23, target API 36. Verified all nine bundled library files against the inputs and checked that test references were absent |
 
-The [Android suite](../app/src/androidTest/java/io/github/dejey1/openconstitution/ReaderTest.kt) reads the selectable text and underline ranges exposed by Compose on the device. It checks topic, phrase and citation results, clipboard output, plain-text and cited share intents, bookmark removal and retention, accessibility semantics, backup flags and permissions. The [JVM tests](../app/src/test/java/io/github/dejey1/openconstitution) exercise the same bundled data without Android.
+Run the complete set with the SDK configured, a populated Gradle cache and only disposable test devices connected. The Android tests use the clipboard and private preferences. The test runner may uninstall the app.
 
-For the Back test, both lists start scrolled away from the top. The test follows the Section 2 repeal link, recreates the activity, then presses Android Back twice. It compares the link and result positions in the window, both scroll offsets and the query with their values before navigation.
+```sh
+./gradlew --offline clean assembleDebug testDebugUnitTest lintDebug :app:processReleaseMainManifest connectedDebugAndroidTest --continue
+```
 
-The build packaged AndroidX’s native graphics path library without stripping debug symbols. The Android 6 test runner reported no optional additional-output directory and still produced the test results. The signature verifier reported warnings about `META-INF` metadata under v1 JAR signing. Both v1 and v2 verification passed for the local debug APK.
+* The [JVM suite](../app/src/test/java/io/github/dejey1/openconstitution) checks source order, the exact section and clause counts, the two split Declaration delegations, multi-paragraph sections, navigation boundaries, shared amendment IDs and all change destinations. It exercises altered or invalid references and rejects missing or ambiguous changes.
+* The [Android suite](../app/src/androidTest/java/io/github/dejey1/openconstitution/ReaderTest.kt) walks the contents and signature jumps, scrolls to all 201 passages, hashes the selectable Compose text and compares it with the independent [test fingerprints](../app/src/test/resources/reference.tsv). It checks the underlines and ratification date labels, the ten Bill of Rights entries, a shared bookmark, range jumps, the last Declaration signer, chained changes, clipboard text, share intent payloads, long quotations and accessibility semantics.
+* For Back navigation, both lists start away from the top. The test follows the Section 2 repeal link in XVIII, recreates the activity and presses Android Back twice. It compares the positions in the window, scroll offsets and query before and after navigation.
+* In separate local checks, the verifier rejected seven deliberate edits to the downloaded HTML and six errors in citation or heading metadata. The edits were made in memory and included altered capitalization, punctuation, a ratification date, a signer’s name and a swapped signature group. The unchanged inputs passed.
 
 ## Hands-on emulator checks
 
-* On each device the app was absent before installation, airplane mode was enabled, Wi-Fi was off and Android reported no active default network. The first launch opened the bundled collection.
-* Typing **Prohibition** returned two topic matches. XVIII linked to XXI, Section 1. Ratification dates appeared outside the body. Back returned to XVIII and then Search. Repeated with edge swipes on Android 15.
-* With a longer results list for `the`, scrolled to XVIII, opened it, scrolled to Section 2, followed the repeal link and used Back twice. Comparisons of before and after screenshots differed only in the system clock.
-* Dragged selection handles and copied with a citation. The share sheet showed just the selected word with the correct citation, or just the selected word in plain-text mode. Dismissed without sending to another app.
-* Saved a section, force-stopped the app, opened it again, found the passage in Saved and removed it. Followed the Senate selection link and its return link. Checked the two marked spans against the source.
-* Checked light and dark appearance, including opposite system themes. On Android 15 at 320 × 568 dp with 200% system text, checked search with the keyboard, the passage, the change link and scrolling to both quote actions. Inspected Android’s accessibility tree for the changed wording and action labels.
+* On both devices the app was absent before installation, airplane mode was enabled, Wi-Fi was off and Android reported no active default network. First launch opened the bundled collection.
+* Installed the 0.1.0 demo, saved Amendment XVIII, Section 1 and stopped the app. Installed the preview over it using the same debug key. The bookmark still opened the correct passage and could be removed. On the small emulator, also saved Amendment I through **Bill of Rights**, force-stopped the app, reopened it and removed the bookmark in **Saved**.
+* Checked the Preamble and continuation into Article I, amendment ranges through XXVII, both signature lists, the Declaration jumps, the Senate and Prohibition examples, and light and dark layouts.
+* On Android 16 at 320 × 568 dp with 200% system text, checked the compact menu, long headings and dark theme. In Amendment XII, scrolled the long quote with **Include citation**, **Copy** and **Share** still visible. Turning off the citation kept the selected text intact.
 
-## Recheck the installed package
+## Inspect the package
 
-Use the SDK’s Build Tools directory for `aapt2` and `apksigner`.
+Run the following with the SDK Build Tools directory on the path. Use `apksigner.bat` on Windows.
 
 ```sh
+aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk
 aapt2 dump permissions app/build/outputs/apk/debug/app-debug.apk
-apksigner verify app/build/outputs/apk/debug/app-debug.apk
+apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The debug APK and both the debug and release merged manifests requested only `io.github.dejey1.openconstitution.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, a signature permission declared by AndroidX. The app requests no `android.permission.INTERNET`. Check the [manifest](../app/src/main/AndroidManifest.xml) and [backup exclusions](../app/src/main/res/xml/data_extraction_rules.xml) alongside the merged manifests under `app/build/intermediates/merged_manifest/`. To inspect the release manifest without creating a release, run `./gradlew :app:processReleaseMainManifest`.
+The debug APK and the debug and release merged manifests requested only `io.github.dejey1.openconstitution.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, an app-specific signature permission from AndroidX. Neither manifest requests `android.permission.INTERNET`. Both disable backup. The [manifest](../app/src/main/AndroidManifest.xml) and [extraction rules](../app/src/main/res/xml/data_extraction_rules.xml) can be checked against `app/build/intermediates/merged_manifest/`. Processing the release manifest does not require a release build or key.
+
+The build packaged AndroidX’s native graphics path library without stripping debug symbols. The Android 6 runner reported an absent optional additional-output directory and still produced the test results. The debug signature verified under v1 and v2. The verifier warned about `META-INF` metadata under v1 JAR signing.
 
 ## Still to check
 
 * TalkBack speech and focus order with an actual screen reader. The AOSP images lacked TalkBack. The automated tests cover labels, pane titles, changes, actions and navigation targets.
-* Physical-device behavior, including keyboard and share-target differences. The emulator checks do not establish performance on a particular phone.
-* Human review of transcription and editorial scope, full-collection verification and the release work in the [roadmap](../README.md#version-10-roadmap). This demo has no production signing or distribution configuration.
+* Physical-device behavior, including keyboard and share-target differences. The tests check share payloads without sending anything to a recipient.
+* Human review of the transcriptions, editorial labels and change scope. See the [version 1.0 roadmap](../README.md#version-10-roadmap) for the remaining reader and release work. This preview has no production signing or distribution configuration.

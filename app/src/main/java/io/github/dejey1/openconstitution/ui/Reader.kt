@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ internal fun Reader(
     target: Passage,
     library: Library,
     settings: ReaderSettings,
+    next: Passage?,
     open: (Passage) -> Unit,
 ) {
     val document = target.document
@@ -55,6 +57,18 @@ internal fun Reader(
                     "Hold a word to select text.",
                     style = fonts.bodySmall, color = colors.onSurfaceVariant,
                 )
+                val jumps = library.jumpsFor(document)
+                if (jumps.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        jumps.forEach { jump ->
+                            TextButton(
+                                onClick = { open(jump.target) },
+                                modifier = Modifier.testTag("jump-${jump.target.id}"),
+                            ) { Text(jump.label) }
+                        }
+                    }
+                }
             }
         }
         items(passages, key = { it.id }) { passage ->
@@ -67,6 +81,20 @@ internal fun Reader(
                 links = links,
                 open = open,
             )
+        }
+        if (next != null) item("next") {
+            Rule()
+            Row(
+                Modifier.fillMaxWidth().testTag("next").clickable(role = Role.Button) { open(next) }
+                    .padding(horizontal = margin, vertical = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Continue reading", style = fonts.labelMedium, color = colors.secondary)
+                    Text(next.document.title, style = fonts.titleLarge, color = colors.primary)
+                }
+                Glyph(Symbol.Next, color = colors.primary, size = 20.dp)
+            }
         }
     }
 }
@@ -90,7 +118,7 @@ internal fun ChangeLink(link: Link, passage: Passage, open: (Passage) -> Unit) {
                 if (link.marked != null) {
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        "Only the underlined words changed",
+                        "See the underlined wording",
                         Modifier.clearAndSetSemantics {
                             contentDescription = "Changed wording. " + passage.text.substring(link.marked)
                         },

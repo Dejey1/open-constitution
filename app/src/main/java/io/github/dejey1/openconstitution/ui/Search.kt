@@ -31,11 +31,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.dejey1.openconstitution.library.Library
+import io.github.dejey1.openconstitution.library.Entry
 import io.github.dejey1.openconstitution.library.Passage
 import io.github.dejey1.openconstitution.library.TextMatch
 
 @Composable
-internal fun Search(library: Library, open: (Passage) -> Unit) {
+internal fun Search(library: Library, open: (Passage) -> Unit, browse: (Entry) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
     val focus = LocalFocusManager.current
@@ -72,7 +73,7 @@ internal fun Search(library: Library, open: (Passage) -> Unit) {
                 item {
                     ScreenTitle("Try a search")
                     Text(
-                        "${library.edition.summary}. Use quotation marks for text only.",
+                        "Search all four transcriptions offline. Use quotation marks for text only.",
                         Modifier.padding(start = margin, end = margin, bottom = 22.dp),
                         style = fonts.bodyMedium, color = colors.onSurfaceVariant,
                     )
@@ -103,8 +104,7 @@ internal fun Search(library: Library, open: (Passage) -> Unit) {
                 item {
                     ScreenTitle("No matches")
                     Text(
-                        "This demo contains ${library.edition.coverage}. " +
-                            "Try a shorter phrase or a different citation.",
+                        "Try a shorter phrase, a topic or a citation such as Amendment IV.",
                         Modifier.padding(horizontal = margin), style = fonts.bodyMedium,
                         color = colors.onSurfaceVariant,
                     )
@@ -113,13 +113,30 @@ internal fun Search(library: Library, open: (Passage) -> Unit) {
                 item {
                     val summary = if (results.count == 1) "1 result" else "${results.count} results"
                     Text(
-                        "$summary in the demo",
+                        summary,
                         Modifier.padding(horizontal = margin, vertical = 10.dp).semantics {
                             heading()
                             liveRegion = LiveRegionMode.Polite
                         },
                         style = fonts.labelLarge, color = colors.onSurfaceVariant,
                     )
+                }
+                results.contents?.let { index ->
+                    item("index") {
+                        Rule()
+                        Row(
+                            Modifier.fillMaxWidth().clickable(role = Role.Button) { browse(index) }
+                                .padding(horizontal = margin, vertical = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Contents", style = fonts.labelMedium, color = colors.secondary)
+                                Text(index.title, style = fonts.titleLarge, color = colors.primary)
+                                Text(index.summary, style = fonts.bodyMedium)
+                            }
+                            Glyph(Symbol.Next, color = colors.primary, size = 20.dp)
+                        }
+                    }
                 }
                 results.citation?.let { passage ->
                     item("citation") {
