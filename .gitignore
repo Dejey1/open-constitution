@@ -33,3 +33,16 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Local tools, emulator data and signing inputs
+.local/
+.env
+.env.*
+keystore.properties
+signing.properties
+*.p12
+*.pem
+*.key
+*.apks
+*.idsig
+__pycache__/

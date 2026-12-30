@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy">#15334C</color>
+    <style name="Theme.OpenConstitution" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FBF7EF</item>
+        <item name="android:colorAccent">@color/navy</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
