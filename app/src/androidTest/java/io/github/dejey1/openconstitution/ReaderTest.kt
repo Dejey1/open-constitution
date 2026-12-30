@@ -14,6 +14,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.dejey1.openconstitution.library.Contents
+import io.github.dejey1.openconstitution.library.Document
 import io.github.dejey1.openconstitution.library.Library
 import io.github.dejey1.openconstitution.ui.shareIntent
 import java.security.MessageDigest
@@ -38,9 +40,12 @@ class ReaderTest {
         ui.waitForIdle()
     }
 
-    private fun document(name: String) {
-        ui.onNodeWithTag("contents").performScrollToNode(hasText(name))
-        ui.onNodeWithText(name).performClick()
+    private fun browse(vararg ids: String) {
+        for (id in ids) {
+            val tag = "entry-$id"
+            ui.onNodeWithTag("contents").performScrollToNode(hasTestTag(tag))
+            ui.onNodeWithTag(tag).assertIsDisplayed().performClick()
+        }
     }
 
     private fun back() {
@@ -85,7 +90,10 @@ class ReaderTest {
     @Test fun backRestoresTwoIndependentNonzeroScrollPositions() {
         search("the")
         val match = hasText("Amendment XVIII") and hasText("Section 1")
-        ui.onNodeWithTag("results").performScrollToNode(match)
+        val library = Library.load { instrumentation.targetContext.assets.open("library/$it") }
+        val position = library.search.find("the").literal.indexOfFirst { it.passage.id == "amend-18-s1" }
+        assertTrue(position > 50)
+        ui.onNodeWithTag("results").performScrollToIndex(position + 1)
         val resultOffset = scrollValue("results")
         // The Compose root can move by a status bar inset on recreation. Compare
         // the pixels actually visible in the window as well as both list offsets.
@@ -115,7 +123,7 @@ class ReaderTest {
     }
 
     @Test fun bookmarksSurviveRecreationAndCanBeRemoved() {
-        document("Amendment XVIII")
+        browse("amendments", "amend-18")
         val title = "Amendment XVIII, Section 1"
         ui.onNodeWithContentDescription("Save $title").performScrollTo().performClick()
         ui.activityRule.scenario.recreate()
@@ -130,7 +138,7 @@ class ReaderTest {
     }
 
     @Test fun selectedWordsAndPlainTextReachTheClipboardWithoutEditorialNotes() {
-        document("Amendment XXI")
+        browse("amendments", "amend-21")
         val id = "amend-21-s1"
         val text = ui.onNodeWithTag("text-$id")
         val passage = text.fetchSemanticsNode().config[SemanticsProperties.EditableText].text
@@ -141,10 +149,10 @@ class ReaderTest {
         for (cite in listOf(true, false)) {
             text.performTextInputSelection(selected)
             ui.onNodeWithTag("quote-$id").performClick()
-            if (!cite) ui.onNodeWithText("Include citation").performScrollTo().performClick()
+            if (!cite) ui.onNodeWithText("Include citation").assertIsDisplayed().performClick()
             val expected = if (cite) cited else words
             ui.onNodeWithTag("quotePreview").assertTextEquals(expected)
-            ui.onNodeWithText("Copy").performScrollTo().performClick()
+            ui.onNodeWithText("Copy").assertIsDisplayed().performClick()
             ui.waitForIdle()
             ui.runOnIdle {
                 val clipboard = ui.activity.getSystemService(ClipboardManager::class.java)
@@ -157,13 +165,31 @@ class ReaderTest {
         }
     }
 
+    @Test fun longQuoteKeepsControlsVisibleAndExcludesArchivesFootnotes() {
+        search("Amendment XII")
+        ui.onNode(hasText("Citation match") and hasText("Amendment XII")).performClick()
+        ui.onNodeWithTag("quote-amend-12-p1").performScrollTo().performClick()
+        val preview = ui.onNodeWithTag("quotePreview")
+        val words = preview.fetchSemanticsNode().config[SemanticsProperties.Text].single().text
+        assertTrue(words.length > 2_300)
+        assertFalse(words.any { it in "[]*" })
+        assertTrue(words.endsWith("\n\n— U.S. Const. amend. XII"))
+        ui.onNodeWithText("Copy").assertIsDisplayed()
+        ui.onNodeWithText("Share").assertIsDisplayed()
+        preview.performTouchInput { swipeUp() }
+        ui.onNodeWithText("Include citation").assertIsDisplayed().performClick()
+        preview.assertTextEquals(words.substringBeforeLast("\n\n— "))
+        ui.onNodeWithText("Copy").assertIsDisplayed()
+        ui.onNodeWithText("Share").assertIsDisplayed()
+    }
+
     @Test fun eachDisplayedTranscriptMatchesTheIndependentFingerprints() {
         val reference = instrumentation.context.assets.open("reference.tsv").bufferedReader()
             .use { it.readLines() }.associate { it.substringBefore('\t') to it.substringAfter('\t') }
         val library = Library.load { instrumentation.targetContext.assets.open("library/$it") }
         val displayed = mutableMapOf<String, String>()
-        for (doc in library.documents) {
-            document(doc.title)
+        fun verifyDocument(doc: Document) {
+            doc.ratified?.let { ui.onNodeWithText("Ratified $it").assertExists() }
             for (passage in library.inDocument(doc)) {
                 ui.onNodeWithTag("reader").performScrollToIndex(passage.number)
                 val node = ui.onNodeWithTag("text-${passage.id}").assertIsDisplayed()
@@ -175,13 +201,35 @@ class ReaderTest {
                 displayed[passage.id] = MessageDigest.getInstance("SHA-256").digest(body.text.toByteArray())
                     .joinToString("") { "%02x".format(it) }
             }
-            back()
         }
+        fun walk(index: Contents) {
+            for ((position, entry) in library.entries(index).withIndex()) {
+                // The shortcut is tested separately. Visit each original document once.
+                if (entry.id == "bill-of-rights") continue
+                ui.onNodeWithTag("contents").performScrollToIndex(position + 1)
+                ui.onNodeWithTag("entry-${entry.id}").assertIsDisplayed().performClick()
+                when (entry) {
+                    is Contents -> walk(entry)
+                    is Document -> {
+                        verifyDocument(entry)
+                        for (jump in library.jumpsFor(entry).filter { it.target.document != entry }) {
+                            ui.onNodeWithTag("reader").performScrollToIndex(0)
+                            ui.onNodeWithTag("jump-${jump.target.id}").performScrollTo().performClick()
+                            verifyDocument(jump.target.document)
+                            back()
+                        }
+                    }
+                }
+                back()
+            }
+        }
+        walk(library.home)
+        assertEquals(201, displayed.size)
         assertEquals(reference, displayed)
     }
 
     @Test fun senateLinksGoToTheRightParagraphAndNeverSayRepealed() {
-        document("Article I, Section 3")
+        browse("constitution", "art-1", "art-1-s3")
         ui.onNodeWithText("Repealed", substring = true).assertDoesNotExist()
         ui.onNodeWithText("Changed by Amendment XVII").performScrollTo().performClick()
         ui.onNodeWithText("Paragraph 1").assertIsDisplayed()
@@ -191,6 +239,100 @@ class ReaderTest {
         ui.onNodeWithText("Paragraph 2").assertIsDisplayed()
         ui.onNodeWithText("Changes Article I, Section 3, Clause 2").performScrollTo().performClick()
         ui.onNodeWithText("Clause 2").assertIsDisplayed()
+    }
+
+    @Test fun billOfRightsAndAllAmendmentsShareOneBookmarkAndTenTexts() {
+        browse("bill-of-rights")
+        ui.onNodeWithText("Congress proposed twelve articles", substring = true).assertIsDisplayed()
+        for (i in 1..10) {
+            ui.onNodeWithTag("contents").performScrollToIndex(i)
+            ui.onNodeWithTag("entry-amend-$i").performClick()
+            ui.onNodeWithText("Ratified December 15, 1791").assertIsDisplayed()
+            ui.onNodeWithTag("text-amend-$i-p1").performScrollTo().assertIsDisplayed()
+            if (i == 1) ui.onNodeWithTag("save-amend-1-p1").performScrollTo().performClick()
+            if (i == 10) ui.onNodeWithTag("next").assertDoesNotExist()
+            back()
+        }
+        back()
+        browse("amendments", "amend-1")
+        ui.onNodeWithContentDescription("Remove Amendment I from Saved").assertExists()
+        tab("Saved")
+        ui.onAllNodesWithText("Amendment I").assertCountEquals(1)
+        ui.onNodeWithContentDescription("Remove Amendment I from Saved").performClick()
+        ui.onNodeWithText("No saved passages").assertExists()
+    }
+
+    @Test fun lookupDistinguishesAnArticleFromAnAmendmentAndTheShortcut() {
+        search("Article IV")
+        ui.onNode(hasText("Contents") and hasText("Article IV")).performClick()
+        browse("art-4-s1")
+        ui.onNodeWithTag("text-art-4-s1-c1").assertExists()
+        back()
+        back()
+        ui.onNodeWithTag("query").performTextReplacement("Amendment IV")
+        ui.onNode(hasText("Citation match") and hasText("Amendment IV")).performClick()
+        ui.onNodeWithTag("text-amend-4-p1").assertExists()
+        back()
+        ui.onNodeWithTag("query").performTextReplacement("Bill of Rights")
+        ui.onNode(hasText("Contents") and hasText("Bill of Rights")).performClick()
+        browse("amend-10")
+        ui.onNodeWithTag("text-amend-10-p1").assertExists()
+    }
+
+    @Test fun preambleContinuesToArticleOneAndRangeShortcutReachesTheLastAmendment() {
+        browse("constitution", "preamble")
+        ui.onNodeWithTag("reader").performScrollToNode(hasTestTag("next"))
+        ui.onNodeWithTag("next").assertTextContains("Article I, Section 1").performClick()
+        ui.onNodeWithTag("text-art-1-s1-c1").assertExists()
+        back()
+        ui.onNodeWithTag("next").assertIsDisplayed()
+        tab("Read")
+        browse("amendments")
+        ui.onNodeWithContentDescription("Jump to Amendment XXI").performScrollTo().performClick()
+        ui.waitForIdle()
+        ui.onNodeWithTag("entry-amend-21").assertIsDisplayed()
+        browse("amend-27")
+        ui.onNodeWithText("Ratified May 7, 1992").assertIsDisplayed()
+        ui.onNodeWithTag("text-amend-27-p1").assertExists()
+        ui.onNodeWithTag("next").assertDoesNotExist()
+        back()
+        ui.onNodeWithTag("entry-amend-27").assertIsDisplayed()
+    }
+
+    @Test fun declarationJumpsToTheClosingParagraphsAndLastSigner() {
+        browse("declaration")
+        ui.onNodeWithTag("jump-decl-p30").performScrollTo().performClick()
+        ui.onNodeWithTag("text-decl-p30").assertIsDisplayed()
+        back()
+        val signatures = ui.onNodeWithTag("jump-decl-sign-ga").performScrollTo()
+        val original = signatures.fetchSemanticsNode().boundsInWindow
+        signatures.performClick()
+        ui.onNodeWithTag("reader").performScrollToIndex(15)
+        ui.onNodeWithTag("text-decl-sign-nh-2").assertTextEquals("Matthew Thornton")
+        ui.onNodeWithTag("quote-decl-sign-nh-2").performClick()
+        ui.onNodeWithTag("quotePreview").assertTextEquals(
+            "Matthew Thornton\n\n— The Declaration of Independence, signatures, New Hampshire (second group)",
+        )
+        ui.onNodeWithContentDescription("Close quote").performClick()
+        ui.onNodeWithTag("quotePreview").assertDoesNotExist()
+        // Send the system key to the reader only after the dialog window releases focus.
+        ui.waitUntil(timeoutMillis = 5_000) { ui.runOnUiThread { ui.activity.hasWindowFocus() } }
+        ui.onNodeWithText("Declaration signatures").assertIsDisplayed()
+        back()
+        ui.onNodeWithText("Declaration of Independence").assertIsDisplayed()
+        assertEquals(original, signatures.fetchSemanticsNode().boundsInWindow)
+        ui.onNodeWithTag("text-decl-dateline").assertExists()
+    }
+
+    @Test fun aSectionCanLinkToAnAmendmentThatWasItselfChanged() {
+        browse("constitution", "art-2", "art-2-s1")
+        ui.onNodeWithTag("reader").performScrollToIndex(3)
+        ui.onNodeWithTag("link-art-2-s1-c3-amend-12-p1").performClick()
+        ui.onNodeWithTag("link-amend-12-p1-amend-20-s3").performScrollTo().performClick()
+        ui.onNodeWithTag("text-amend-20-s3").assertIsDisplayed()
+        ui.onNodeWithTag("link-amend-20-s3-amend-12-p1").performClick()
+        ui.onNodeWithTag("link-amend-12-p1-art-2-s1-c3").performScrollTo().performClick()
+        ui.onNodeWithTag("text-art-2-s1-c3").assertIsDisplayed()
     }
 
     @Test fun installedAppHasNoNetworkPermissionOrBackup() {
@@ -206,7 +348,7 @@ class ReaderTest {
             ui.onNode(hasText(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
                 .assertHasClickAction().assertHeightIsAtLeast(48.dp)
         }
-        document("Article I, Section 3")
+        browse("constitution", "art-1", "art-1-s3")
         val label = "Article I, Section 3, Clause 1"
         ui.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, label)).assertExists()
         ui.onNodeWithContentDescription("Save $label").assertHasClickAction()

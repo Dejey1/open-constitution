@@ -1,5 +1,56 @@
-id	title	summary	unit	citation	source	ratified
-art-1-s3	Article I, Section 3	The Senate	Clause	U.S. Const. art. I, § 3	constitution	-
-amend-17	Amendment XVII	Direct election of senators	Paragraph	U.S. Const. amend. XVII	amendments	April 8, 1913
-amend-18	Amendment XVIII	Prohibition	Section	U.S. Const. amend. XVIII	amendments	January 16, 1919
-amend-21	Amendment XXI	Repeal of Prohibition	Section	U.S. Const. amend. XXI	amendments	December 5, 1933
+id	title	summary	citation	source	ratified
+preamble	Preamble	Purpose of the Constitution	U.S. Const. pmbl.	constitution	-
+art-1-s1	Article I, Section 1	Legislative powers	U.S. Const. art. I, § 1	constitution	-
+art-1-s2	Article I, Section 2	The House of Representatives	U.S. Const. art. I, § 2	constitution	-
+art-1-s3	Article I, Section 3	The Senate	U.S. Const. art. I, § 3	constitution	-
+art-1-s4	Article I, Section 4	Elections and meetings	U.S. Const. art. I, § 4	constitution	-
+art-1-s5	Article I, Section 5	Proceedings of Congress	U.S. Const. art. I, § 5	constitution	-
+art-1-s6	Article I, Section 6	Compensation and privileges	U.S. Const. art. I, § 6	constitution	-
+art-1-s7	Article I, Section 7	How bills become law	U.S. Const. art. I, § 7	constitution	-
+art-1-s8	Article I, Section 8	Powers of Congress	U.S. Const. art. I, § 8	constitution	-
+art-1-s9	Article I, Section 9	Limits on Congress	U.S. Const. art. I, § 9	constitution	-
+art-1-s10	Article I, Section 10	Limits on the states	U.S. Const. art. I, § 10	constitution	-
+art-2-s1	Article II, Section 1	The presidency	U.S. Const. art. II, § 1	constitution	-
+art-2-s2	Article II, Section 2	Presidential powers	U.S. Const. art. II, § 2	constitution	-
+art-2-s3	Article II, Section 3	Presidential duties	U.S. Const. art. II, § 3	constitution	-
+art-2-s4	Article II, Section 4	Impeachment	U.S. Const. art. II, § 4	constitution	-
+art-3-s1	Article III, Section 1	Federal courts	U.S. Const. art. III, § 1	constitution	-
+art-3-s2	Article III, Section 2	Jurisdiction and trials	U.S. Const. art. III, § 2	constitution	-
+art-3-s3	Article III, Section 3	Treason	U.S. Const. art. III, § 3	constitution	-
+art-4-s1	Article IV, Section 1	Full faith and credit	U.S. Const. art. IV, § 1	constitution	-
+art-4-s2	Article IV, Section 2	Privileges and extradition	U.S. Const. art. IV, § 2	constitution	-
+art-4-s3	Article IV, Section 3	New states and territory	U.S. Const. art. IV, § 3	constitution	-
+art-4-s4	Article IV, Section 4	Guarantees to the states	U.S. Const. art. IV, § 4	constitution	-
+art-5	Article V	The amendment process	U.S. Const. art. V	constitution	-
+art-6	Article VI	Debts, supremacy and oaths	U.S. Const. art. VI	constitution	-
+art-7	Article VII	Ratification	U.S. Const. art. VII	constitution	-
+signatures	Constitution signatures	Attestation and 39 signers	U.S. Const., signatures	constitution	-
+amend-1	Amendment I	Religion, speech, press, assembly and petition	U.S. Const. amend. I	rights	December 15, 1791
+amend-2	Amendment II	Keeping and bearing arms	U.S. Const. amend. II	rights	December 15, 1791
+amend-3	Amendment III	Quartering soldiers	U.S. Const. amend. III	rights	December 15, 1791
+amend-4	Amendment IV	Searches and seizures	U.S. Const. amend. IV	rights	December 15, 1791
+amend-5	Amendment V	Rights in criminal cases and due process	U.S. Const. amend. V	rights	December 15, 1791
+amend-6	Amendment VI	Criminal trials	U.S. Const. amend. VI	rights	December 15, 1791
+amend-7	Amendment VII	Jury trials in civil cases	U.S. Const. amend. VII	rights	December 15, 1791
+amend-8	Amendment VIII	Bail, fines and punishment	U.S. Const. amend. VIII	rights	December 15, 1791
+amend-9	Amendment IX	Rights retained by the people	U.S. Const. amend. IX	rights	December 15, 1791
+amend-10	Amendment X	Reserved powers	U.S. Const. amend. X	rights	December 15, 1791
+amend-11	Amendment XI	Suits against states	U.S. Const. amend. XI	amendments	February 7, 1795
+amend-12	Amendment XII	Electing the President and Vice President	U.S. Const. amend. XII	amendments	June 15, 1804
+amend-13	Amendment XIII	Abolition of slavery	U.S. Const. amend. XIII	amendments	December 6, 1865
+amend-14	Amendment XIV	Citizenship and equal protection	U.S. Const. amend. XIV	amendments	July 9, 1868
+amend-15	Amendment XV	Voting rights and race	U.S. Const. amend. XV	amendments	February 3, 1870
+amend-16	Amendment XVI	Income tax	U.S. Const. amend. XVI	amendments	February 3, 1913
+amend-17	Amendment XVII	Direct election of senators	U.S. Const. amend. XVII	amendments	April 8, 1913
+amend-18	Amendment XVIII	Prohibition	U.S. Const. amend. XVIII	amendments	January 16, 1919
+amend-19	Amendment XIX	Voting rights and sex	U.S. Const. amend. XIX	amendments	August 18, 1920
+amend-20	Amendment XX	Terms of office and succession	U.S. Const. amend. XX	amendments	January 23, 1933
+amend-21	Amendment XXI	Repeal of Prohibition	U.S. Const. amend. XXI	amendments	December 5, 1933
+amend-22	Amendment XXII	Presidential term limits	U.S. Const. amend. XXII	amendments	February 27, 1951
+amend-23	Amendment XXIII	Presidential electors for D.C.	U.S. Const. amend. XXIII	amendments	March 29, 1961
+amend-24	Amendment XXIV	Poll taxes in federal elections	U.S. Const. amend. XXIV	amendments	January 23, 1964
+amend-25	Amendment XXV	Presidential succession and inability	U.S. Const. amend. XXV	amendments	February 10, 1967
+amend-26	Amendment XXVI	Voting age	U.S. Const. amend. XXVI	amendments	July 1, 1971
+amend-27	Amendment XXVII	Congressional pay	U.S. Const. amend. XXVII	amendments	May 7, 1992
+declaration	Declaration of Independence	Text and 56 signatures	The Declaration of Independence	declaration	-
+declaration-signatures	Declaration signatures	56 signers from 13 states	The Declaration of Independence, signatures	declaration	-

@@ -1,36 +1,54 @@
 # Transcript audit
 
-Both pages came directly from the U.S. National Archives on **2026-12-30**. This demo covers 16 passages. An ID identifies the same passage across app versions. Keep existing IDs when extending the library so saved passages continue to open.
+Open Constitution 0.2.0 includes **201 selectable passages**. All four transcriptions came directly from the U.S. National Archives on **2026-12-30**. [Source metadata](../app/src/main/assets/library/sources.tsv) records each URL and retrieval date. The reader and its tests work offline.
 
-| Source and location | Passage IDs | Included text |
-| --- | --- | --- |
-| [Constitution, Article I, Section 3](https://www.archives.gov/founding-docs/constitution-transcript#1-3) | `art-1-s3-c1` through `art-1-s3-c7` | All seven clauses |
-| [Amendment XVII](https://www.archives.gov/founding-docs/amendments-11-27#xvii) | `amend-17-p1` through `amend-17-p3` | Three unnumbered paragraphs |
-| [Amendment XVIII](https://www.archives.gov/founding-docs/amendments-11-27#xviii) | `amend-18-s1` through `amend-18-s3` | Sections 1–3 |
-| [Amendment XXI](https://www.archives.gov/founding-docs/amendments-11-27#xxi) | `amend-21-s1` through `amend-21-s3` | Sections 1–3 |
+| National Archives transcription | Passages | Coverage in source order |
+| --- | ---: | --- |
+| [Constitution and signatures](https://www.archives.gov/founding-docs/constitution-transcript) | 101 | Preamble, 84 article passages, 16 closing and signature records |
+| [Bill of Rights](https://www.archives.gov/founding-docs/bill-of-rights-transcript) | 10 | Ratified Amendments I–X |
+| [Amendments XI–XXVII](https://www.archives.gov/founding-docs/amendments-11-27) | 42 | Each numbered section or unnumbered paragraph of the remaining 17 amendments |
+| [Declaration of Independence](https://www.archives.gov/founding-docs/declaration-transcript) | 48 | Dateline, 32 paragraphs and 15 signature groups |
 
-## What the reader displays
+## Reading order and citations
 
-The text column of [passages.tsv](../app/src/main/assets/library/passages.tsv) contains the character data of each source paragraph. HTML elements are removed and character references decoded. Spelling, case, punctuation and internal spaces are preserved. Paragraph breaks are represented by separate records. Section headings, the Archives’ editorial notes, and passage and ratification dates are outside the text. The labels for Amendment XVII identify paragraphs by reading order. They do not introduce section numbers.
+The [library tables](../app/src/main/assets/library) are UTF-8 TSV with one header row. A dash represents an absent optional value. Stable IDs identify bookmark and link targets. The 16 demo IDs and their text fingerprints are unchanged.
 
-The other [library tables](../app/src/main/assets/library) contain sources, document headings and citation bases, topics, and change links. They are UTF-8, tab-separated, with one header row. A dash in the ratification or marked-text field means that field does not apply. The reader resolves each linked ID when loading the library. It rejects duplicate IDs, missing targets and ambiguous marked text.
+* **Constitution.** `preamble` precedes Articles I–VII. Articles I–IV have 10, 4, 3 and 4 sections respectively. Articles V–VII have no numbered sections. One article paragraph forms one passage. A single paragraph needs no extra clause locator in a citation. For example, `art-5-c1` cites Article V, while `art-1-s3-c2` cites Article I, Section 3, Clause 2.
+* **Constitution signatures.** The corrections, secretary’s attestation and convention statement follow Article VII. `sign-president` preserves the president’s name and role on two lines. The next 12 state groups contain 38 more signers. The secretary is outside the count of 39.
+* **Bill of Rights.** The Archives page prints the 1789 resolution containing 12 proposals and a separate list of the ten ratified amendments. The bundle uses the latter under “The U.S. Bill of Rights.” The shortcut references the same ten IDs as **All amendments**. Amendment XXVII appears once, using the Archives’ later amendments page.
+* **Amendments.** `amend-N-sN` denotes a numbered section and `amend-N-pN` an unnumbered paragraph. XVII and XIX use paragraph locators in reading order. A single unnumbered paragraph needs only the amendment number. XXIII § 1 and XXV § 4 each keep two paragraphs within one section, separated by a blank line.
+* **Declaration.** `decl-dateline` is separately selectable. The paragraph count starts at the full opening line of the Declaration and ends at `decl-p32`. The signature groups list 56 names from 13 states in source order. Massachusetts and New Hampshire each appear twice. The two groups carry distinct locators and IDs, including `decl-sign-nh-2` for the last group.
 
-* The [Article I, Section 3 transcription](https://www.archives.gov/founding-docs/constitution-transcript#1-3) links exactly two spans to Amendment XVII. Clause 1 covers legislative selection and Clause 2 covers filling vacancies. The links open paragraphs 1 and 2 respectively, and the paragraphs link back to the individual clauses. The remainder of the section is unmarked.
-* The Archives’ note on XVIII and the [repeal text in XXI, Section 1](https://www.archives.gov/founding-docs/amendments-11-27#xxi1) support a document-wide link from every section of XVIII. The return link opens the start of XVIII. Android Back instead returns to the exact previous view.
-* Topic aliases and short summaries are editorial search aids. Only the selected substring of the historical paragraph and an optional citation enter the clipboard or share intent.
+## Preserving the source
 
-## Independent checks
+[passages.tsv](../app/src/main/assets/library/passages.tsv) keeps the original character data in its text column. HTML markup is removed, entities are decoded and indentation at boundaries is discarded. Spelling, case, punctuation and internal spaces, including the nonbreaking space in Article IV, Section 4, are preserved. Explicit line breaks use `\n` in the file. The search index folds whitespace while retaining offsets into the selectable text.
 
-For the initial import, the paragraph text was extracted from the downloaded HTML by heading and paragraph structure. A separate retrieval of both pages as rendered text was compared by passage, removing web link annotations and joining a display line break within Clause 2. All 16 strings matched. The [test reference](../app/src/test/resources/reference.tsv) records SHA-256 fingerprints of that second reading, one per UTF-8 passage without a trailing newline. It is independent of the production assets and excluded from the reader APK.
+Ratification dates, headings, summaries, topic aliases, jump labels and change notices are separate from the historical words. State labels identify groups and stay out of the names. App-supplied paragraph numbers and group locators are reading aids. The optional citation follows the quotation on a separate line.
 
-JVM tests compare every passage and ID in order. Android tests scroll through the documents and compare the actual selectable text exposed by Compose against the same reference. Neither test generates its expected values from the app. A separate human editorial review remains open.
+Two Archives transcriptions contain inline editorial marks. The bundle keeps the original bracket and footnote characters in XII and the asterisk in XIV § 2. [markers.tsv](../app/src/main/assets/library/markers.tsv) identifies three exact character sequences by passage and offset. The loader validates each one and removes only those sequences for display, search and quotation. Both the raw and selectable readings have independent test fingerprints.
 
-To compare against a fresh download, use Python 3.10+ and curl on a development machine. The two download commands are the only network step here. On Windows, use `curl.exe` in PowerShell.
+## Changes and return links
+
+[changes.tsv](../app/src/main/assets/library/changes.tsv) records 12 relationships. Each forward link has a return link. The reader shows the historical text throughout. The links are limited to changes identified in the Archives’ annotations.
+
+* Nine links follow the [Constitution transcription](https://www.archives.gov/founding-docs/constitution-transcript). Six cover parts of clauses and underline only the linked words. Three span entire clauses and use a labeled link without underlining. In [Article I, Section 3](https://www.archives.gov/founding-docs/constitution-transcript#1-3), only the selection wording in Clause 1 and vacancy wording in Clause 2 are underlined. They lead to paragraphs 1 and 2 of XVII.
+* The [amendment notes](https://www.archives.gov/founding-docs/amendments-11-27) identify the bracketed portion of XII superseded by XX § 3 and a change to XIV § 2 by XXVI § 1. Only XII has an explicit bracketed span. XIV § 2 has a link without a guessed underline.
+* The repeal note on XVIII and the text of [XXI § 1](https://www.archives.gov/founding-docs/amendments-11-27#xxi1) support a link from every section of XVIII to XXI § 1. Its return link opens the beginning of XVIII. Android Back restores the exact previous view.
+
+## Verification and repeatable audit
+
+The import used the Archives HTML structure, including headings, paragraph boundaries, explicit line breaks and links. A separate retrieval of the four rendered pages was mapped to the same passage boundaries, removing web link annotations and joining lines split by the web renderer. The two readings were compared in order, including dates and signer groups. The [test resources](../app/src/test/resources) preserve the second reading as UTF-8 SHA-256 fingerprints without trailing newlines, plus the ratification dates and signature group counts. These files stay out of the reader APK.
+
+The JVM suite compares all selectable strings and the two original annotated strings against those references. The Android suite walks the reader and compares actual Compose text against the same independent fingerprints. Both readings come from the National Archives. Independent human editorial review is still needed.
+
+To audit a fresh copy, use Python 3.10+ and curl on a development machine. On Windows use `curl.exe`. Only the downloads require a network connection.
 
 ```sh
 curl -fL --create-dirs https://www.archives.gov/founding-docs/constitution-transcript -o build/sources/constitution.html
+curl -fL --create-dirs https://www.archives.gov/founding-docs/bill-of-rights-transcript -o build/sources/rights.html
 curl -fL --create-dirs https://www.archives.gov/founding-docs/amendments-11-27 -o build/sources/amendments.html
+curl -fL --create-dirs https://www.archives.gov/founding-docs/declaration-transcript -o build/sources/declaration.html
 python tools/check_sources.py build/sources
 ```
 
-The verifier reads local HTML, checks the two original Archives link spans, three ratification dates, the repeal note, and all 16 passages against both the bundle and the reference. It writes nothing. If a check fails, review the page structure and characters before editing a passage. Preserve the old reference until the new reading has been checked independently, then record the new source and retrieval date.
+The [verifier](../tools/check_sources.py) uses a [standard-library HTML parser](../tools/transcripts.py) and reads the downloaded pages, bundled data and references. It checks ordering, characters, attribution, dates, signers, marks, change links and the Bill of Rights shortcut. It also derives the expected headings and citation locators from the source structure and passage IDs. It never updates the bundle or the expected results. If a comparison fails, inspect the source and page structure, check any changed reading independently and record any new retrieval date before updating the reference.

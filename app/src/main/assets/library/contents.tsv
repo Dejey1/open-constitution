@@ -1,0 +1,9 @@
+id	title	summary	introduction	children
+home	Founding documents	All texts available offline	-	constitution|bill-of-rights|amendments|declaration
+constitution	Constitution	Preamble, seven articles and signatures	Choose a passage or explore an article by section.	preamble|art-1|art-2|art-3|art-4|art-5|art-6|art-7|signatures
+art-1	Article I	The legislative branch	The legislative branch · 10 sections	art-1-s1|art-1-s2|art-1-s3|art-1-s4|art-1-s5|art-1-s6|art-1-s7|art-1-s8|art-1-s9|art-1-s10
+art-2	Article II	The executive branch	The executive branch · 4 sections	art-2-s1|art-2-s2|art-2-s3|art-2-s4
+art-3	Article III	The judicial branch	The judicial branch · 3 sections	art-3-s1|art-3-s2|art-3-s3
+art-4	Article IV	The states	The states · 4 sections	art-4-s1|art-4-s2|art-4-s3|art-4-s4
+bill-of-rights	Bill of Rights	Amendments I–X	Congress proposed twelve articles in 1789. Articles 3–12 became the first ten amendments on December 15, 1791. These are the same texts listed under All amendments.	amend-1|amend-2|amend-3|amend-4|amend-5|amend-6|amend-7|amend-8|amend-9|amend-10
+amendments	All amendments	The 27 ratified amendments	In order of ratification · I–XXVII	amend-1|amend-2|amend-3|amend-4|amend-5|amend-6|amend-7|amend-8|amend-9|amend-10|amend-11|amend-12|amend-13|amend-14|amend-15|amend-16|amend-17|amend-18|amend-19|amend-20|amend-21|amend-22|amend-23|amend-24|amend-25|amend-26|amend-27

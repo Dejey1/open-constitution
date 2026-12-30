@@ -7,12 +7,13 @@ import org.junit.Test
 
 class LibraryTest {
     private val library = Library.load { File(System.getProperty("library.dir"), it).inputStream() }
+    private fun reference(name: String) = checkNotNull(javaClass.getResourceAsStream("/$name.tsv"))
+        .bufferedReader().use { it.readLines() }
 
     @Test fun allPassagesMatchIndependentArchivesReferenceInOrder() {
-        val reference = checkNotNull(javaClass.getResourceAsStream("/reference.tsv"))
-            .bufferedReader().use { it.readLines() }
-        assertEquals(16, reference.size)
-        assertEquals(reference, library.passages.map { passage ->
+        val fingerprints = reference("reference")
+        assertEquals(201, fingerprints.size)
+        assertEquals(fingerprints, library.passages.map { passage ->
             val hash = MessageDigest.getInstance("SHA-256").digest(passage.text.toByteArray())
                 .joinToString("") { "%02x".format(it) }
             "${passage.id}\t$hash"
@@ -20,12 +21,10 @@ class LibraryTest {
     }
 
     @Test fun sourceAndDateAreDistinctFromHistoricalText() {
-        assertEquals(listOf(7, 3, 3, 3), library.documents.map { library.inDocument(it).size })
-        assertEquals(
-            listOf(null, "April 8, 1913", "January 16, 1919", "December 5, 1933"),
-            library.documents.map { it.ratified },
-        )
-        assertEquals(2, library.sources.size)
+        val amendments = library.documents.filter { it.ratified != null }
+        assertEquals((1..27).map { "amend-$it" }, amendments.map { it.id })
+        assertEquals(reference("ratification"), amendments.mapIndexed { i, doc -> "${i + 1}\t${doc.ratified}" })
+        assertEquals(4, library.sources.size)
         library.sources.forEach {
             assertEquals("2026-12-30", it.retrieved)
             assertTrue(it.url.startsWith("https://www.archives.gov/founding-docs/"))
@@ -42,7 +41,7 @@ class LibraryTest {
         }
     }
 
-    @Test fun onlyTheTwoArchivesLinkSpansAreMarkedInArticleOne() {
+    @Test fun onlyTheTwoArchivesLinkSpansAreMarkedInArticleOneSectionThree() {
         val clauses = library.inDocument(library.passage("art-1-s3-c1").document)
         val first = clauses[0]
         val second = clauses[1]
@@ -72,6 +71,12 @@ class LibraryTest {
         }
         assertThrows(IllegalArgumentException::class.java) {
             damaged("passages.tsv", "amend-21-s1", "amend-18-s1")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            damaged("markers.tsv", "1466", "1467")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            damaged("contents.tsv", "preamble|art-1", "home|art-1")
         }
     }
 
@@ -109,7 +114,15 @@ class LibraryTest {
         assertEquals("amend-21-s1", search.find("Amendment XXI, Section 1").citation?.id)
         assertEquals("amend-21-s2", search.lookup("amend 21 §2")?.id)
         assertEquals("amend-18-s1", search.lookup("18th Amendment")?.id)
-        assertNotEquals(citationKey("Article IV"), citationKey("Amendment IV"))
+        assertEquals("art-4", search.find("Article IV").contents?.id)
+        assertEquals("art-4-s3-c2", search.lookup("Art. IV § 3 cl 2")?.id)
+        assertEquals("amend-4-p1", search.lookup("Amendment IV")?.id)
+        assertEquals("amend-4-p1", search.lookup("Fourth Amendment")?.id)
+        assertEquals("amend-27-p1", search.lookup("Twenty-seventh Amendment")?.id)
+        assertEquals("amend-25-s4", search.lookup("25th Amendment, Section 4")?.id)
+        assertEquals("art-6-c2", search.lookup("Article VI, Clause 2")?.id)
+        assertEquals("decl-p2", search.lookup("Declaration of Independence, ¶ 2")?.id)
+        assertNull(search.lookup("Article VI, § 2"))
         assertNull(search.lookup("Article XVII"))
         assertNull(search.lookup("Amendment XVII, Section 1"))
         assertNull(search.lookup("Amendment XVIII, Section 4"))
@@ -123,6 +136,10 @@ class LibraryTest {
         assertEquals("$words\n\n— U.S. Const. amend. XXI, § 1", passage.quote(passage.text.length, start))
         assertEquals("U.S. Const. art. I, § 3, cl. 2", library.passage("art-1-s3-c2").citation)
         assertEquals("U.S. Const. amend. XVII, para. 1", library.passage("amend-17-p1").citation)
+        assertEquals("U.S. Const. pmbl.", library.passage("preamble").citation)
+        assertEquals("U.S. Const. art. V", library.passage("art-5-c1").citation)
+        assertEquals("U.S. Const. amend. I", library.passage("amend-1-p1").citation)
+        assertEquals("The Declaration of Independence, para. 2", library.passage("decl-p2").citation)
         assertThrows(IllegalArgumentException::class.java) { passage.quote(3, 3) }
         library.passages.forEach {
             assertEquals(it.text, it.quote(cite = false))

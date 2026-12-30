@@ -1,4 +1,13 @@
-from	to	marked	forward	backward
-art-1-s3-c1	amend-17-p1	chosen by the Legislature	Changed by Amendment XVII	Changes Article I, Section 3, Clause 1
-art-1-s3-c2	amend-17-p2	and if Vacancies happen by Resignation, or otherwise, during the Recess of the Legislature of any State, the Executive thereof may make temporary Appointments until the next Meeting of the Legislature, which shall then fill such Vacancies.	Vacancies changed by Amendment XVII	Changes Article I, Section 3, Clause 2
-amend-18	amend-21-s1	-	Repealed by Amendment XXI	Repeals Amendment XVIII
+from	to	scope	marked	forward	backward
+art-1-s2-c3	amend-14-s2	Span	Representatives and direct Taxes shall be apportioned among the several States which may be included within this Union, according to their respective Numbers, which shall be determined by adding to the whole Number of free Persons, including those bound to Service for a Term of Years, and excluding Indians not taxed, three fifths of all other Persons.	Modified by Amendment XIV	Changes Article I, Section 2, Clause 3
+art-1-s3-c1	amend-17-p1	Span	chosen by the Legislature	Changed by Amendment XVII	Changes Article I, Section 3, Clause 1
+art-1-s3-c2	amend-17-p2	Span	and if Vacancies happen by Resignation, or otherwise, during the Recess of the Legislature of any State, the Executive thereof may make temporary Appointments until the next Meeting of the Legislature, which shall then fill such Vacancies.	Vacancies changed by Amendment XVII	Changes Article I, Section 3, Clause 2
+art-1-s4-c2	amend-20-s2	Span	the first Monday in December	Modified by Amendment XX	Changes Article I, Section 4, Clause 2
+art-1-s9-c4	amend-16-p1	Span	unless in Proportion to the Census or enumeration herein before directed to be taken.	Modified by Amendment XVI	Changes Article I, Section 9, Clause 4
+art-2-s1-c3	amend-12-p1	Clause	-	Superseded by Amendment XII	Changes Article II, Section 1, Clause 3
+art-2-s1-c6	amend-25-s1	Clause	-	See Amendment XXV on succession	Changes Article II, Section 1, Clause 6
+art-3-s2-c1	amend-11-p1	Span	between a State and Citizens of another State	Modified by Amendment XI	Changes Article III, Section 2, Clause 1
+art-4-s2-c3	amend-13-s1	Clause	-	Superseded by Amendment XIII	Changes Article IV, Section 2, Clause 3
+amend-12-p1	amend-20-s3	Span	And if the House of Representatives shall not choose a President whenever the right of choice shall devolve upon them, before the fourth day of March next following, then the Vice-President shall act as President, as in the case of the death or other constitutional disability of the President. --	Superseded in part by Amendment XX	Changes Amendment XII
+amend-14-s2	amend-26-s1	Reference	-	Modified by Amendment XXVI	Changes Amendment XIV, Section 2
+amend-18	amend-21-s1	Document	-	Repealed by Amendment XXI	Repeals Amendment XVIII
